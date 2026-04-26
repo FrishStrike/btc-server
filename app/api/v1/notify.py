@@ -1,6 +1,8 @@
 import structlog
 from fastapi import APIRouter, Depends, HTTPException, status
 
+from aiosmtplib.errors import SMTPException
+
 from app.cache.session_cache import SessionCache
 from app.dependencies import (
     get_price_repository,
@@ -53,8 +55,14 @@ async def notify_user(
         email_service=email_service,
     )
 
-    delivered = await notify_service.push_or_email(user_id, float(latest.price))
-
+    try:
+        delivered = await notify_service.push_or_email(user_id, float(latest.price))
+    except SMTPException as exc:
+        logger.error("notify.smtp_error", user_id=user_id, error=str(exc))
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail="Failed to send email — check SMTP credentials in .env.",
+        )
     return NotifyResponse(
         user_id=user_id,
         delivered=delivered,

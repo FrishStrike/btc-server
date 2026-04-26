@@ -11,7 +11,6 @@ def setup_logging() -> None:
     settings = get_settings()
     log_level = logging.DEBUG if not settings.is_production else logging.INFO
 
-    # ✅ Настройка стандартного logging
     logging.basicConfig(
         format="%(message)s",
         stream=sys.stdout,
@@ -21,7 +20,7 @@ def setup_logging() -> None:
     structlog.configure(
         processors=[
             structlog.contextvars.merge_contextvars,
-            filter_by_level,  # ✅ Теперь будет работать
+            filter_by_level,
             structlog.stdlib.add_logger_name,
             structlog.stdlib.add_log_level,
             structlog.stdlib.PositionalArgumentsFormatter(),
@@ -33,9 +32,8 @@ def setup_logging() -> None:
             if not settings.is_production
             else structlog.processors.JSONRenderer(),
         ],
-        wrapper_class=structlog.stdlib.BoundLogger,  # ✅ Стандартный обёрточный класс
+        wrapper_class=structlog.stdlib.BoundLogger,
         context_class=dict,
-        # 🔑 Ключевое исправление: используем stdlib LoggerFactory
         logger_factory=structlog.stdlib.LoggerFactory(),  
         cache_logger_on_first_use=True,
     )
